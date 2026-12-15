@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Status | PriyAmrut</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #faf7f2;
+      color: #40352e;
+    }
+    .card {
+      width: 100%;
+      max-width: 430px;
+      padding: 36px 26px;
+      text-align: center;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 8px 35px #00000012;
+    }
+    h1 { font-size: 25px; margin-bottom: 12px; }
+    p { line-height: 1.6; color: #74685f; }
+    .status { font-size: 42px; margin-bottom: 16px; }
+    a {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 13px 24px;
+      border-radius: 30px;
+      background: #80634d;
+      color: white;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="status" id="icon">⏳</div>
+    <h1 id="title">Checking your payment...</h1>
+    <p id="message">Please wait while we confirm your payment.</p>
+    <a href="/" id="home" hidden>Return to PriyAmrut</a>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('order_id');
+
+    const icon = document.getElementById('icon');
+    const title = document.getElementById('title');
+    const message = document.getElementById('message');
+    const home = document.getElementById('home');
+
+    function show(status, text) {
+      title.textContent = status;
+      message.textContent = text;
+      home.hidden = false;
+    }
+
+    async function checkPayment() {
+      if (!orderId) {
+        icon.textContent = '⚠️';
+        show('Order not found', 'We could not identify your payment. Please contact us if money was deducted.');
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          '/api/payments/status?order_id=' + encodeURIComponent(orderId)
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error || 'Status check failed');
+
+        if (data.status === 'paid') {
+          icon.textContent = '✓';
+          show('Payment successful!', 'Thank you for contributing to PriyAmrut.');
+        } else if (data.status === 'failed') {
+          icon.textContent = '✕';
+          show('Payment not completed', 'Your payment was not completed. If money was deducted, please contact us.');
+        } else {
+          icon.textContent = '⏳';
+          show('Payment is being confirmed', 'Your payment status is not final yet. Please check again shortly.');
+        }
+      } catch (error) {
+        icon.textContent = '⚠️';
+        show('Unable to confirm payment', 'Please try again shortly. If money was deducted, contact us before making another payment.');
+      }
+    }
+
+    checkPayment();
+  </script>
+</body>
+</html>
